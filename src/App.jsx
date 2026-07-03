@@ -60,7 +60,7 @@ function App() {
   const [hostelForm, setHostelForm] = useState({ name: '', city: '', type: 'Boys' })
   const [roomForm, setRoomForm] = useState({ hostelId: '', number: '', type: 'Single', rent: '', status: 'Vacant' })
   const [renterForm, setRenterForm] = useState({ name: '', hostelId: '', room: '', status: 'Active' })
-  const [paymentForm, setPaymentForm] = useState({ renterId: '', month: '', amount: '', type: 'Rent', startDate: '', dueDate: '' })
+  const [paymentForm, setPaymentForm] = useState({ renter: '', month: '', amount: '', type: 'Rent', startDate: '' })
   const [authMode, setAuthMode] = useState('login')
   const [authForm, setAuthForm] = useState({ username: '', password: '', name: '', role: 'Owner', hostelId: '', room: '' })
   const [identityForm, setIdentityForm] = useState({ aadhaar: '', idCardType: 'Aadhar', idNumber: '', phone: '', extraDetails: '' })
@@ -120,26 +120,19 @@ function App() {
 
   async function addPayment(event) {
     event.preventDefault()
-    if (!paymentForm.renterId || !paymentForm.amount || !paymentForm.startDate || !paymentForm.dueDate) {
+    if (!paymentForm.renter.trim() || !paymentForm.amount || !paymentForm.startDate) {
       alert('Please complete the payment form.')
-      return
-    }
-    if (new Date(paymentForm.dueDate) < new Date(paymentForm.startDate)) {
-      alert('Due date cannot be earlier than start date.')
       return
     }
     try {
       const monthLabel = paymentForm.month || new Date(paymentForm.startDate).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
       const payload = {
-        renterId: paymentForm.renterId,
+        ...paymentForm,
         month: monthLabel,
-        amount: paymentForm.amount,
-        startDate: paymentForm.startDate,
-        dueDate: paymentForm.dueDate,
       }
       const newPayment = await api.createPayment(payload)
       setPayments(prev => [newPayment, ...prev])
-      setPaymentForm({ renterId: '', month: '', amount: '', type: 'Rent', startDate: '', dueDate: '' })
+      setPaymentForm({ renter: '', month: '', amount: '', type: 'Rent', startDate: '' })
       alert('Advance rent scheduled successfully!')
     } catch (error) {
       alert('Failed to create payment: ' + error.message)
@@ -221,6 +214,27 @@ function App() {
   const visibleNav = (user?.role === 'Renter')
     ? navItems.filter(i => ['dashboard', 'profile', 'payments', 'complaints', 'chat'].includes(i.key))
     : navItems
+
+  async function handleLogin(role) {
+    setLoading(true)
+    try {
+      // In production, use actual login with credentials
+      const credentials = {
+        username: role === 'owner' ? 'owner@hostelmet.com' :
+          role === 'renter' ? 'renter@hostelmet.com' : 'admin@hostelmet.com',
+        password: 'password123'
+      }
+      const response = await api.login(credentials)
+      localStorage.setItem('token', response.token)
+      setUser(response.user)
+      setActivePage('dashboard')
+    } catch (error) {
+      alert('Login failed. Please try again.')
+      console.error(error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleLogout() {
     try {
@@ -488,7 +502,7 @@ function App() {
       case 'rooms':
         return <Rooms rooms={user?.role === 'Owner' ? ownerRooms : rooms} hostels={user?.role === 'Owner' ? ownerHostels : hostels} roomForm={roomForm} setRoomForm={setRoomForm} addRoom={addRoom} />
       case 'renters':
-        return <Renters user={user} renters={user?.role === 'Owner' ? ownerRenters : renters} hostels={user?.role === 'Owner' ? ownerHostels : hostels} renterForm={renterForm} setRenterForm={setRenterForm} addRenter={addRenter} removeRenter={removeRenter} paymentForm={paymentForm} setPaymentForm={setPaymentForm} addPayment={addPayment} />
+        return <Renters user={user} renters={user?.role === 'Owner' ? ownerRenters : renters} hostels={user?.role === 'Owner' ? ownerHostels : hostels} renterForm={renterForm} setRenterForm={setRenterForm} addRenter={addRenter} removeRenter={removeRenter} />
       case 'payments':
         return <Payments user={user} payments={payments} renters={user?.role === 'Owner' ? ownerRenters : renters} ownerPayments={ownerPayments} payNow={payNow} paymentForm={paymentForm} setPaymentForm={setPaymentForm} addPayment={addPayment} />
       case 'complaints':
@@ -568,6 +582,11 @@ function App() {
             </form>
           )}
 
+          <div className="auth-actions">
+            <button onClick={() => handleLogin('owner')}>Owner Demo</button>
+            <button className="secondary" onClick={() => handleLogin('renter')}>Renter Demo</button>
+            <button className="secondary" onClick={() => handleLogin('admin')}>Admin Demo</button>
+          </div>
         </div>
       </div>
     )

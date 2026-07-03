@@ -1,7 +1,6 @@
-import React, { useState } from 'react'
+import React from 'react'
 
 const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm, setPaymentForm, addPayment }) => {
-    const [selectedInvoice, setSelectedInvoice] = useState(null)
     const reminderMessages = [
         '💸 Paisa yaad hai?\n\n> Rent bhi yaad hai na? 😜 Aaj payment kar do, warna owner ko bhi yaad aa jayega.',
         '🏠 Ghar toh mast hai...\n\n> Bas rent bhi mast time par bhar do! 😅',
@@ -36,8 +35,6 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
         .map((payment) => ({ payment, message: getReminder(payment) }))
         .filter(({ message }) => message)
 
-    const invoicePayments = displayPayments.filter((payment) => payment.status === 'Paid')
-
     return (
         <section className="panel-grid">
             {user?.role !== 'Renter' && (
@@ -45,25 +42,19 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
                     <h3>➕ Schedule Advance Rent</h3>
                     <form onSubmit={addPayment} className="stack">
                         <select
-                            value={paymentForm.renterId}
-                            onChange={(e) => setPaymentForm((prev) => ({ ...prev, renterId: Number(e.target.value) }))}
+                            value={paymentForm.renter}
+                            onChange={(e) => setPaymentForm((prev) => ({ ...prev, renter: e.target.value }))}
                             required
                         >
                             <option value="">Select Renter</option>
                             {renters.map((renter) => (
-                                <option key={renter.id} value={renter.id}>{renter.name} • {renter.hostel}</option>
+                                <option key={renter.id} value={renter.name}>{renter.name} • {renter.hostel}</option>
                             ))}
                         </select>
                         <input
                             type="date"
                             value={paymentForm.startDate}
                             onChange={(e) => setPaymentForm((prev) => ({ ...prev, startDate: e.target.value }))}
-                            required
-                        />
-                        <input
-                            type="date"
-                            value={paymentForm.dueDate}
-                            onChange={(e) => setPaymentForm((prev) => ({ ...prev, dueDate: e.target.value }))}
                             required
                         />
                         <input
@@ -75,7 +66,7 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
                         />
                         <button type="submit">➕ Schedule Rent</button>
                     </form>
-                    <p className="muted">Rent starts on the selected date and is due by the selected due date.</p>
+                    <p className="muted">Rent is always advance payment and starts from the selected date.</p>
                 </div>
             )}
 
@@ -107,7 +98,6 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
                                 <div>
                                     <strong>{payment.renter}</strong>
                                     <p>{payment.month}</p>
-                                    {payment.startDate && <p className="muted">Start: {new Date(payment.startDate).toLocaleDateString('en-IN')}</p>}
                                     {payment.dueDate && <p className="muted">Due: {new Date(payment.dueDate).toLocaleDateString('en-IN')}</p>}
                                 </div>
                                 <div className="text-right">
@@ -116,29 +106,12 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
                                     {user?.role === 'Renter' && payment.status !== 'Paid' && (
                                         <button onClick={() => payNow(payment.id)}>Pay Now</button>
                                     )}
-                                    {payment.status === 'Paid' && (
-                                        <button className="secondary" onClick={() => setSelectedInvoice(payment)}>View Invoice</button>
-                                    )}
                                 </div>
                             </div>
                         ))
                     )}
                 </div>
             </div>
-            {selectedInvoice && (
-                <div className="card invoice-card">
-                    <h3>Invoice for {selectedInvoice.month}</h3>
-                    <div className="stack">
-                        <p><strong>Renter:</strong> {selectedInvoice.renter}</p>
-                        <p><strong>Amount:</strong> ₹{selectedInvoice.amount.toLocaleString('en-IN')}</p>
-                        <p><strong>Start Date:</strong> {new Date(selectedInvoice.startDate).toLocaleDateString('en-IN')}</p>
-                        <p><strong>Due Date:</strong> {new Date(selectedInvoice.dueDate).toLocaleDateString('en-IN')}</p>
-                        <p><strong>Status:</strong> {selectedInvoice.status}</p>
-                        <p><strong>Month:</strong> {selectedInvoice.month}</p>
-                        <button onClick={() => setSelectedInvoice(null)}>Close Invoice</button>
-                    </div>
-                </div>
-            )}
         </section>
     )
 }
