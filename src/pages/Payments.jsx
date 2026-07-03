@@ -25,8 +25,9 @@ const Payments = ({ user, payments, renters, ownerPayments, payNow, paymentForm,
         return null
     }
 
+    const renterName = renters.find(r => r.id === user?.renterId)?.name
     const displayPayments = user?.role === 'Renter'
-        ? payments.filter(p => p.renter === (renters.find(r => r.id === user.renterId)?.name))
+        ? payments.filter(p => p.renterId === user?.renterId || p.renter === renterName)
         : user?.role === 'Owner'
             ? ownerPayments
             : payments

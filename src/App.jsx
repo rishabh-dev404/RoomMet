@@ -205,14 +205,16 @@ function App() {
   const ownerHostelIds = ownerHostels.map(h => h.id)
   const ownerRooms = user?.role === 'Owner' ? rooms.filter(r => ownerHostelIds.includes(r.hostelId)) : rooms
   const ownerRenters = user?.role === 'Owner' ? renters.filter(rr => rr.ownerId === user.id) : renters
-  const ownerPayments = user?.role === 'Owner' ? payments.filter(p => ownerRenters.some(rr => rr.name === p.renter)) : payments
+  const ownerPayments = user?.role === 'Owner'
+    ? payments.filter(p => ownerRenters.some(rr => rr.id === p.renterId || rr.name === p.renter))
+    : payments
 
   const totalRevenue = ownerPayments.reduce((sum, item) => sum + item.amount, 0)
   const occupiedRooms = ownerRooms.filter((room) => room.status === 'Occupied').length
   const activeRenters = ownerRenters.filter((renter) => renter.status === 'Active').length
 
   const visibleNav = (user?.role === 'Renter')
-    ? navItems.filter(i => ['dashboard', 'profile', 'payments', 'complaints', 'chat'].includes(i.key))
+    ? navItems.filter(i => ['dashboard', 'profile', 'payments', 'complaints', 'chat', 'notices'].includes(i.key))
     : navItems
 
   async function handleLogin(role) {
@@ -333,6 +335,18 @@ function App() {
     }
   }
 
+  async function updateRenter(renterId, data) {
+    try {
+      const updatedRenter = await api.updateRenterInfo(renterId, data)
+      setRenters(prev => prev.map((renter) => renter.id === updatedRenter.id ? updatedRenter : renter))
+      alert('Renter updated successfully!')
+      return updatedRenter
+    } catch (error) {
+      alert('Failed to update renter: ' + error.message)
+      throw error
+    }
+  }
+
   async function payNow(paymentId) {
     try {
       await api.payPayment(paymentId)
@@ -421,8 +435,10 @@ function App() {
 
   function renderDashboard() {
     if (user?.role === 'Renter') {
-      const myRenter = renters.find(r => r.id === user.renterId) || null
-      if (!myRenter || rooms.length === 0 || payments.length === 0) {
+      const myRenter = renters.find(r => r.id === user.renterId || r.id === user.id) || null
+      const loadingRenterData = !myRenter && renters.length === 0
+
+      if (loadingRenterData) {
         return (
           <div className="card" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
             <div className="loading-spinner">⏳</div>
@@ -431,8 +447,18 @@ function App() {
         )
       }
 
+      if (!myRenter) {
+        return (
+          <div className="card" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
+            <p className="muted">Renter profile not found. Please contact your owner.</p>
+          </div>
+        )
+      }
+
       const roomInfo = rooms.find(rr => rr.hostelId === myRenter.hostelId && rr.number === myRenter.room)
       const myPending = payments.find(p => p.renter === myRenter.name && p.status !== 'Paid')
+      const latestNotices = notices.slice(-3).reverse()
+
       return (
         <section className="assigned-wrap">
           <div className="assigned-card card">
@@ -457,6 +483,23 @@ function App() {
               <button onClick={() => setActivePage('chat')}>Contact Owner</button>
               <button className="secondary" onClick={() => setActivePage('payments')}>View Payments</button>
             </div>
+          </div>
+
+          <div className="card notices-card">
+            <div className="card-header">
+              <h3>Announcements</h3>
+              <p className="muted">Latest updates for your hostel</p>
+            </div>
+            {latestNotices.length === 0 ? (
+              <p className="muted">No announcements yet.</p>
+            ) : (
+              latestNotices.map((notice) => (
+                <div key={notice.id} className="list-item">
+                  <strong>{notice.title}</strong>
+                  <p>{notice.body}</p>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="card module-bar">
@@ -502,7 +545,7 @@ function App() {
       case 'rooms':
         return <Rooms rooms={user?.role === 'Owner' ? ownerRooms : rooms} hostels={user?.role === 'Owner' ? ownerHostels : hostels} roomForm={roomForm} setRoomForm={setRoomForm} addRoom={addRoom} />
       case 'renters':
-        return <Renters user={user} renters={user?.role === 'Owner' ? ownerRenters : renters} hostels={user?.role === 'Owner' ? ownerHostels : hostels} renterForm={renterForm} setRenterForm={setRenterForm} addRenter={addRenter} removeRenter={removeRenter} />
+        return <Renters user={user} renters={user?.role === 'Owner' ? ownerRenters : renters} hostels={user?.role === 'Owner' ? ownerHostels : hostels} renterForm={renterForm} setRenterForm={setRenterForm} addRenter={addRenter} removeRenter={removeRenter} updateRenter={updateRenter} />
       case 'payments':
         return <Payments user={user} payments={payments} renters={user?.role === 'Owner' ? ownerRenters : renters} ownerPayments={ownerPayments} payNow={payNow} paymentForm={paymentForm} setPaymentForm={setPaymentForm} addPayment={addPayment} />
       case 'complaints':

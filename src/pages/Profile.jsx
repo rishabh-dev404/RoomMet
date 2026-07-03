@@ -8,9 +8,9 @@ const Profile = ({ user, renter, identityForm, setIdentityForm, updateRenterProf
         <p><strong>Email:</strong> {user?.email}</p>
         {user?.role === 'Renter' && (
             <>
-                <p><strong>Hostel:</strong> {renter?.hostel || 'Not assigned'}</p>
-                <p><strong>Room:</strong> {renter?.room || 'Not assigned'}</p>
-                <p><strong>Invite Code:</strong> {renter?.inviteCode || 'Not assigned'}</p>
+                <p><strong>Hostel:</strong> {renter?.hostel || user?.hostel || 'Not assigned'}</p>
+                <p><strong>Room:</strong> {renter?.room || user?.room || 'Not assigned'}</p>
+                <p><strong>Invite Code:</strong> {renter?.inviteCode || user?.inviteCode || 'Not assigned'}</p>
                 <div className="divider" />
                 <h4>Update ID / Contact Details</h4>
                 <form onSubmit={updateRenterProfile} className="stack">
